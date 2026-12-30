@@ -12,6 +12,12 @@ Home building automation dashboard and gateway: BACnet and Modbus devices on one
 - Responsive UI for desktop and phone (Ukrainian)
 - Runs on a Raspberry Pi 4 in Docker
 
+## Quick start
+
+See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) (in Ukrainian): running the demo, creating the first user (`pnpm user add <name> --admin --write`) and logging in.
+
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## Repository layout (planned)
 
 ```
