@@ -77,6 +77,8 @@ export const virtualSource = z.discriminatedUnion('generator', [
   z.object({ generator: z.literal('writable'), initial: numberOrBoolean }),
 ]);
 
+export type VirtualSource = z.infer<typeof virtualSource>;
+
 export const bacnetSource = z.object({
   type: z.enum(['AI', 'AO', 'AV', 'BI', 'BO', 'BV']),
   instance: z.number().int().nonnegative(),
