@@ -1,0 +1,40 @@
+# Secrets and real configuration: never commit
+.env
+.env.*
+!.env.example
+config/
+data/
+backups/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.ovpn
+*.pem
+*.key
+*.p12
+*.cfg
+*.CFG
+id_rsa*
+*.log
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+storybook-static/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Claude Code local state
+.claude/settings.local.json
