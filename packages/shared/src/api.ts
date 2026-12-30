@@ -40,3 +40,22 @@ export const apiError = z.object({
   retryAfterSec: z.number().optional(),
 });
 export type ApiErrorBody = z.infer<typeof apiError>;
+
+export const historyBucket = z.object({
+  /** Start of the bucket, in ms. */
+  ts: z.number(),
+  avg: z.number(),
+  min: z.number(),
+  max: z.number(),
+  count: z.number(),
+});
+export type HistoryBucketDto = z.infer<typeof historyBucket>;
+
+export const historyResponse = z.object({
+  pointId: z.string(),
+  from: z.number(),
+  to: z.number(),
+  bucketMs: z.number(),
+  buckets: z.array(historyBucket),
+});
+export type HistoryResponse = z.infer<typeof historyResponse>;

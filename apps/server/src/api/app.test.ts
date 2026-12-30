@@ -1,4 +1,4 @@
-import { deviceConfig, type PointValue } from '@backnet/shared';
+import { deviceConfig, historyResponse, type PointValue } from '@backnet/shared';
 import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -332,6 +332,16 @@ describe('history', () => {
       { ts: 0, avg: 0.5, min: 0, max: 1, count: 2 },
       { ts: 2000, avg: 2.5, min: 2, max: 3, count: 2 },
     ]);
+  });
+
+  it('matches the response schema the web app validates against', async () => {
+    ctx.history.write(rows);
+    const token = await login('admin');
+    const response = await ctx.app.inject({
+      url: '/api/points/sim.temp/history?from=0&to=3999&bucketMs=2000',
+      ...authed(token),
+    });
+    expect(historyResponse.safeParse(response.json()).success).toBe(true);
   });
 
   it.each([
