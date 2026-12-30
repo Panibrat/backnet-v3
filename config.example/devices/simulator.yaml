@@ -1,0 +1,42 @@
+# Example device with fictional data. Real configuration lives in config/ (ignored by git).
+id: sim
+name: Simulator
+protocol: virtual
+points:
+  - id: room-temp
+    name: Room temperature
+    kind: sensor
+    unit: '°C'
+    precision: 1
+    deadband: 0.1
+    group: climate
+    zone: living
+    trend: { enabled: true, retentionDays: 30, color: green }
+    source: { generator: sine, min: 19, max: 24, periodSec: 600 }
+
+  - id: room-setpoint
+    name: Room setpoint
+    kind: number
+    access: rw
+    unit: '°C'
+    min: 15
+    max: 26
+    group: climate
+    zone: living
+    source: { generator: writable, initial: 21 }
+
+  - id: supply-temp
+    name: Supply temperature
+    kind: sensor
+    unit: '°C'
+    precision: 1
+    deadband: 0.2
+    group: heating
+    trend: { enabled: true, retentionDays: 30, color: red }
+    source: { generator: random-walk, start: 45, step: 0.5, min: 30, max: 60 }
+
+  - id: pump-running
+    name: Pump running
+    kind: binary_sensor
+    group: heating
+    source: { generator: toggle, periodSec: 120 }
