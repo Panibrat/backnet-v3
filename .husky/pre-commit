@@ -1,0 +1,6 @@
+pnpm exec lint-staged
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "warning: gitleaks is not installed, local secret scan skipped (CI still scans)"
+fi
