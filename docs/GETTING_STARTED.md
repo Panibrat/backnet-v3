@@ -62,15 +62,15 @@ DATA_DIR=../../data-demo pnpm user add mama --routes heating,climate --generate
 Увійти й отримати cookie сесії:
 
 ```sh
-curl -c jar -H 'Content-Type: application/json' \
+curl -c /tmp/backnet.cookies -H 'Content-Type: application/json' \
   -d '{"username":"oleksandr","password":"ВАШ_ПАРОЛЬ"}' \
   http://127.0.0.1:3000/api/auth/login
 ```
 
-Тепер із цим cookie можна читати дані:
+Cookie збережено у файлі `/tmp/backnet.cookies` (поза репозиторієм: у ньому токен вашої сесії, і його не можна комітити). Тепер із цим cookie можна читати дані:
 
 ```sh
-curl -b jar http://127.0.0.1:3000/api/points
+curl -b /tmp/backnet.cookies http://127.0.0.1:3000/api/points
 ```
 
 Без cookie (або з чужим) відповідь `401`. Користувач бачить лише точки зі своїх маршрутів: для `mama` з прикладу вище це групи `heating` і `climate`.
