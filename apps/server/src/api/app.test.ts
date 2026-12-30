@@ -3,7 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAuthStack } from '../auth/auth.test-helpers';
-import { EventBus, PointRegistry } from '../core';
+import { AuditLog } from '../audit';
+import { EventBus, PointRegistry, WriteService } from '../core';
 import { HistoryStore, HistoryWriter } from '../storage';
 import { buildApp, SESSION_COOKIE } from './app';
 
@@ -57,6 +58,8 @@ async function setup(): Promise<Ctx> {
     registry,
     bus,
     history,
+    writes: new WriteService({ registry, drivers: [], readOnly: true }),
+    audit: new AuditLog(stack.db),
     users: stack.users,
     sessions: stack.sessions,
     auth: stack.service,
@@ -150,6 +153,8 @@ describe('authentication', () => {
       registry: ctx.registry,
       bus: ctx.bus,
       history: ctx.history,
+      writes: new WriteService({ registry: ctx.registry, drivers: [], readOnly: true }),
+      audit: new AuditLog(stack.db),
       users: stack.users,
       sessions: stack.sessions,
       auth: stack.service,

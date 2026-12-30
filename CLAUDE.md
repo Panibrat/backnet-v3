@@ -32,6 +32,7 @@
 ## Команди
 
 - `pnpm dev:demo`: запустити сервер із прикладом конфігу й симулятором (http://127.0.0.1:3000/health). `pnpm dev`: з реальним `config/`.
+- Запис в обладнання дозволений лише при `READ_ONLY=false` (за замовчуванням сервер стартує в режимі «лише перегляд»); кожна спроба йде в журнал аудиту (`/api/audit`).
 - `pnpm user add <ім'я> --admin --write`: створити користувача (пароль вводиться прихованим вводом). `pnpm user list|set|set-password|revoke`. Для демо: `DATA_DIR=../../data-demo pnpm user ...`.
 - `pnpm install`, `pnpm lint`, `pnpm format` / `pnpm format:check`, `pnpm typecheck`, `pnpm test` (`test:watch`), `pnpm build`.
 - Перед PR запустити `lint`, `typecheck`, `test`, `format:check` (те саме робить CI).
