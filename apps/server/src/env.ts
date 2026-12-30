@@ -13,8 +13,8 @@ export const envSchema = z.object({
   DATA_DIR: z.string().min(1).default('data'),
   /** Starts read-only: nothing is written to equipment unless this is explicitly set to "false". */
   READ_ONLY: booleanString('true'),
-  /** Temporary safeguard until login exists: required to listen on a non-loopback address. */
-  ALLOW_UNAUTHENTICATED: booleanString('false'),
+  /** Send the session cookie only over HTTPS. Turn on when the server is behind TLS. */
+  COOKIE_SECURE: booleanString('false'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
@@ -35,14 +35,4 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 
 export function isLoopback(host: string): boolean {
   return LOOPBACK_HOSTS.has(host);
-}
-
-/** Refuses to expose an API without authentication to the network by accident. */
-export function assertSafeBinding(env: Env): void {
-  if (!isLoopback(env.HOST) && !env.ALLOW_UNAUTHENTICATED) {
-    throw new Error(
-      `refusing to listen on ${env.HOST}: the API has no authentication yet. ` +
-        'Use HOST=127.0.0.1, or set ALLOW_UNAUTHENTICATED=true if you really know what you are doing.',
-    );
-  }
 }

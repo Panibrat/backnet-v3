@@ -4,14 +4,19 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "CONFIG_DIR=${CONFIG_DIR:-../../config} DATA_DIR=${DATA_DIR:-../../data} tsx watch src/main.ts",
     "dev:demo": "CONFIG_DIR=../../config.example DATA_DIR=../../data-demo tsx watch src/main.ts",
-    "start": "tsx src/main.ts",
+    "start": "CONFIG_DIR=${CONFIG_DIR:-../../config} DATA_DIR=${DATA_DIR:-../../data} tsx src/main.ts",
+    "user": "CONFIG_DIR=${CONFIG_DIR:-../../config} DATA_DIR=${DATA_DIR:-../../data} tsx src/cli/users-main.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
     "@backnet/shared": "workspace:*",
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/helmet": "^13.2.1",
+    "@node-rs/argon2": "^2.2.2",
     "better-sqlite3": "^13.2.0",
+    "cookie": "^2.0.2",
     "fastify": "^5.12.10",
     "pino": "^10.4.0",
     "socket.io": "^4.8.4",

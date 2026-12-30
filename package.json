@@ -17,7 +17,8 @@
     "build": "pnpm -r --if-present build",
     "prepare": "husky",
     "dev": "pnpm --filter @backnet/server dev",
-    "dev:demo": "pnpm --filter @backnet/server dev:demo"
+    "dev:demo": "pnpm --filter @backnet/server dev:demo",
+    "user": "pnpm --filter @backnet/server user"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,yml,yaml}": "prettier --write",

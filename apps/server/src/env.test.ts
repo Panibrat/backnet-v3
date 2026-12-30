@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { assertSafeBinding, isLoopback, parseEnv } from './env';
+import { isLoopback, parseEnv } from './env';
 
 describe('parseEnv', () => {
-  it('uses safe defaults: loopback, read-only, no unauthenticated exposure', () => {
+  it('uses safe defaults: loopback and read-only', () => {
     const env = parseEnv({});
     expect(env).toMatchObject({
       HOST: '127.0.0.1',
       PORT: 3000,
       READ_ONLY: true,
-      ALLOW_UNAUTHENTICATED: false,
+      COOKIE_SECURE: false,
     });
   });
 
@@ -25,23 +25,12 @@ describe('parseEnv', () => {
   );
 });
 
-describe('assertSafeBinding', () => {
-  it.each(['127.0.0.1', '::1', 'localhost'])('allows loopback %s', (host) => {
+describe('isLoopback', () => {
+  it.each(['127.0.0.1', '::1', 'localhost'])('recognises %s', (host) => {
     expect(isLoopback(host)).toBe(true);
-    expect(() => {
-      assertSafeBinding(parseEnv({ HOST: host }));
-    }).not.toThrow();
   });
 
-  it('refuses a network address while the API has no authentication', () => {
-    expect(() => {
-      assertSafeBinding(parseEnv({ HOST: '0.0.0.0' }));
-    }).toThrow(/no authentication/);
-  });
-
-  it('allows a network address with an explicit override', () => {
-    expect(() => {
-      assertSafeBinding(parseEnv({ HOST: '0.0.0.0', ALLOW_UNAUTHENTICATED: 'true' }));
-    }).not.toThrow();
+  it.each(['0.0.0.0', '192.0.2.10', 'example.local'])('does not treat %s as loopback', (host) => {
+    expect(isLoopback(host)).toBe(false);
   });
 });
