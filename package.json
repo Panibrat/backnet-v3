@@ -15,7 +15,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "pnpm -r --if-present build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "dev": "pnpm --filter @backnet/server dev",
+    "dev:demo": "pnpm --filter @backnet/server dev:demo"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,yml,yaml}": "prettier --write",
