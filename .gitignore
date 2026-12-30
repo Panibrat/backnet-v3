@@ -4,6 +4,7 @@
 !.env.example
 /config/
 /data/
+/data-demo/
 /backups/
 *.db
 *.db-journal
