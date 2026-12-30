@@ -6,7 +6,8 @@ import { buildApp } from './api/app';
 import { loadDevices, type ConfigIssue } from './config/load-devices';
 import { EventBus, PointRegistry, startStaleMonitor } from './core';
 import { createDrivers } from './drivers/create-drivers';
-import { assertSafeBinding, type Env } from './env';
+import { AuthService, SessionStore, UserStore } from './auth';
+import { isLoopback, type Env } from './env';
 import {
   HistoryStore,
   HistoryWriter,
@@ -34,8 +35,6 @@ export const formatConfigIssues = (issues: readonly ConfigIssue[]): string =>
 
 /** Wires config, core, drivers, storage and the HTTP API together and starts listening. */
 export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<RunningServer> {
-  assertSafeBinding(env);
-
   const loaded = await loadDevices(path.join(env.CONFIG_DIR, 'devices'));
   if (!loaded.ok) {
     throw new Error(`invalid configuration:\n${formatConfigIssues(loaded.issues)}`);
@@ -45,6 +44,17 @@ export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<
   const db = openDatabase(path.join(env.DATA_DIR, 'backnet.db'));
   migrate(db, migrations);
   const history = new HistoryStore(db);
+  const users = new UserStore(db);
+  const sessions = new SessionStore(db, users);
+  const auth = new AuthService({ users, sessions });
+  if (users.count() === 0) {
+    logger.warn('no users exist yet: create one with `pnpm user add <name> --admin`');
+  }
+  if (!isLoopback(env.HOST) && !env.COOKIE_SECURE) {
+    logger.warn(
+      'listening on a network address with COOKIE_SECURE=false: sessions travel over plain HTTP, use a VPN or HTTPS',
+    );
+  }
 
   const bus = new EventBus<PointValue>((error) => {
     logger.error({ err: error }, 'event listener failed');
@@ -69,15 +79,20 @@ export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<
   const prune = () => {
     const removed = pruneHistory(history, registry.list(), Date.now());
     if (removed > 0) logger.info({ removed }, 'old history removed');
+    sessions.purgeExpired();
   };
   prune();
   const pruneTimer = setInterval(prune, PRUNE_INTERVAL_MS);
   pruneTimer.unref();
 
-  const app = buildApp({
+  const app = await buildApp({
     registry,
     bus,
     history,
+    users,
+    sessions,
+    auth,
+    cookieSecure: env.COOKIE_SECURE,
     readOnly: env.READ_ONLY,
     skippedDevices: skipped,
     logger,

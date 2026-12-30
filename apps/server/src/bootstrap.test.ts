@@ -15,16 +15,15 @@ async function tempData(): Promise<string> {
 }
 
 describe('startServer', () => {
-  it('starts with the example configuration, serves points and stops cleanly', async () => {
+  it('starts with the example configuration, protects the API and stops cleanly', async () => {
     const dataDir = await tempData();
     const env = parseEnv({ CONFIG_DIR: exampleConfig, DATA_DIR: dataDir, PORT: '0' });
     const server = await startServer(env, silent);
     try {
-      const points = (await server.app.inject('/api/points')).json<unknown[]>();
-      expect(points).toHaveLength(4);
+      expect((await server.app.inject('/api/points')).statusCode).toBe(401);
 
-      const health = (await server.app.inject('/health')).json<{ readOnly: boolean }>();
-      expect(health.readOnly).toBe(true);
+      const health = (await server.app.inject('/health')).json<{ status: string }>();
+      expect(health.status).toBe('ok');
 
       const response = await fetch(`${server.address}/health`);
       expect(response.status).toBe(200);
@@ -32,15 +31,6 @@ describe('startServer', () => {
       await server.stop();
     }
     expect(existsSync(path.join(dataDir, 'backnet.db'))).toBe(true);
-  });
-
-  it('refuses to start on a network address without authentication', async () => {
-    const env = parseEnv({
-      HOST: '0.0.0.0',
-      CONFIG_DIR: exampleConfig,
-      DATA_DIR: await tempData(),
-    });
-    await expect(startServer(env, silent)).rejects.toThrow(/no authentication/);
   });
 
   it('fails with a readable message on an invalid configuration', async () => {

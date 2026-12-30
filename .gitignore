@@ -13,6 +13,9 @@
 *.sqlite
 *.sqlite3
 *.ovpn
+jar
+*.cookies
+cookies.txt
 *.pem
 *.key
 *.p12
