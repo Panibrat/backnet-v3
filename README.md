@@ -2,7 +2,7 @@
 
 Home building automation dashboard and gateway: BACnet and Modbus devices on one side, a web UI and Home Assistant (MQTT) on the other. A ground-up rewrite of a long-running home project.
 
-**Status:** early development. A demo runs on a device simulator (server, users and permissions, write API with audit log, web UI with live points). Modbus and BACnet drivers are not implemented yet.
+**Status:** early development. A demo runs on a device simulator (server, users and permissions, write API with audit log, web UI with live points). A read-only Modbus driver (Modbus TCP and RTU over TCP) exists; the BACnet driver is not implemented yet.
 
 ## Goals
 
