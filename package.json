@@ -19,7 +19,8 @@
     "dev": "pnpm --filter @backnet/server dev",
     "dev:demo": "pnpm --filter @backnet/server dev:demo",
     "user": "pnpm --filter @backnet/server user",
-    "dev:web": "pnpm --filter @backnet/web dev"
+    "dev:web": "pnpm --filter @backnet/web dev",
+    "storybook": "pnpm --filter @backnet/web storybook"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,yml,yaml}": "prettier --write",
