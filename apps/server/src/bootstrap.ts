@@ -4,8 +4,9 @@ import type { PointValue } from '@backnet/shared';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { buildApp } from './api/app';
 import { loadDevices, type ConfigIssue } from './config/load-devices';
-import { EventBus, PointRegistry, startStaleMonitor } from './core';
+import { EventBus, PointRegistry, startStaleMonitor, WriteService } from './core';
 import { createDrivers } from './drivers/create-drivers';
+import { AuditLog } from './audit';
 import { AuthService, SessionStore, UserStore } from './auth';
 import { isLoopback, type Env } from './env';
 import {
@@ -75,6 +76,10 @@ export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<
   }
   for (const driver of drivers) await driver.start();
 
+  const writes = new WriteService({ registry, drivers, readOnly: env.READ_ONLY });
+  const audit = new AuditLog(db);
+  if (env.READ_ONLY) logger.info('read-only mode: writes to equipment are refused');
+
   const stopStaleMonitor = startStaleMonitor(registry);
   const prune = () => {
     const removed = pruneHistory(history, registry.list(), Date.now());
@@ -92,6 +97,8 @@ export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<
     users,
     sessions,
     auth,
+    writes,
+    audit,
     cookieSecure: env.COOKIE_SECURE,
     readOnly: env.READ_ONLY,
     skippedDevices: skipped,

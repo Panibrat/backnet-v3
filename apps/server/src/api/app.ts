@@ -7,6 +7,7 @@ import { Server } from 'socket.io';
 import { z } from 'zod';
 import {
   canSeePoint,
+  canWritePoint,
   hashToken,
   permissionKey,
   roomsFor,
@@ -17,7 +18,8 @@ import {
   type User,
   type UserStore,
 } from '../auth';
-import type { EventBus, PointRegistry } from '../core';
+import { RateLimiter, type AuditLog, type AuditResult } from '../audit';
+import type { EventBus, PointRegistry, WriteFailureReason, WriteService } from '../core';
 import type { HistoryStore } from '../storage';
 import { toPointDto } from './point-dto';
 
@@ -37,6 +39,10 @@ export interface AppContext {
   users: UserStore;
   sessions: SessionStore;
   auth: AuthService;
+  writes: WriteService;
+  audit: AuditLog;
+  /** Limits write requests per user; defaults to 30 per minute. */
+  writeLimiter?: RateLimiter | undefined;
   readOnly: boolean;
   /** Send the session cookie only over HTTPS. Enable when the server is behind TLS. */
   cookieSecure: boolean;
@@ -62,11 +68,30 @@ const loginBody = z.object({
   password: z.string().min(1).max(256),
 });
 const historyParams = z.object({ id: z.string().min(1) });
+const writeParams = z.object({ id: z.string().min(1).max(200) });
+const writeBody = z.object({ value: z.union([z.number(), z.boolean(), z.string().max(256)]) });
+const auditQuery = z.object({
+  limit: z.coerce.number().int().positive().max(200).optional(),
+  before: z.coerce.number().int().positive().optional(),
+  pointId: z.string().max(200).optional(),
+});
 const historyQuery = z.object({
   from: z.coerce.number().int(),
   to: z.coerce.number().int(),
   bucketMs: z.coerce.number().int().positive().optional(),
 });
+
+const WRITE_STATUS: Record<WriteFailureReason, number> = {
+  'read-only-mode': 403,
+  'not-writable': 403,
+  'unknown-point': 404,
+  'invalid-value': 422,
+  'out-of-range': 422,
+  'no-driver': 503,
+  'driver-error': 502,
+};
+/** Failures caused by the device side rather than by a refused request. */
+const DEVICE_FAILURES = new Set<WriteFailureReason>(['no-driver', 'driver-error']);
 
 const TARGET_BUCKETS = 500;
 const MIN_BUCKET_MS = 1000;
@@ -92,7 +117,8 @@ function sameOrigin(origin: string | undefined, host: string | undefined): boole
 }
 
 export async function buildApp(context: AppContext): Promise<FastifyInstance> {
-  const { registry, bus, history, users, sessions, auth } = context;
+  const { registry, bus, history, users, sessions, auth, writes, audit } = context;
+  const writeLimiter = context.writeLimiter ?? new RateLimiter({ max: 30, windowMs: 60_000 });
   const startedAt = Date.now();
 
   const app = Fastify(context.logger ? { loggerInstance: context.logger } : { logger: false });
@@ -230,6 +256,93 @@ export async function buildApp(context: AppContext): Promise<FastifyInstance> {
       if (error instanceof RangeError) return reply.code(400).send({ error: error.message });
       throw error;
     }
+  });
+
+  app.post('/api/points/:id/write', async (request, reply) => {
+    const user = request.user;
+    if (user === null) return reply.code(401).send({ error: 'unauthorized' });
+
+    const params = writeParams.safeParse(request.params);
+    const body = writeBody.safeParse(request.body);
+    if (!params.success || !body.success) {
+      return reply.code(400).send({ error: 'a value (number, boolean or string) is required' });
+    }
+
+    const limit = writeLimiter.hit(`user:${String(user.id)}`);
+    if (!limit.allowed) {
+      return reply.code(429).header('Retry-After', String(limit.retryAfterSec)).send({
+        error: 'too many write requests, try again later',
+        retryAfterSec: limit.retryAfterSec,
+      });
+    }
+
+    const { id } = params.data;
+    const { value } = body.data;
+
+    // The attempt is journaled BEFORE anything reaches a device. If the journal is
+    // unavailable the write is refused: no change to equipment without an audit trail.
+    let auditId: number;
+    try {
+      auditId = audit.begin({
+        user,
+        pointId: id,
+        oldValue: registry.getValue(id)?.value,
+        newValue: value,
+        source: 'api',
+        ip: request.ip,
+      });
+    } catch (error) {
+      request.log.error({ err: error }, 'audit log unavailable, write refused');
+      return reply.code(500).send({ error: 'audit log unavailable, write refused' });
+    }
+    const settle = (result: Exclude<AuditResult, 'pending'>, reason?: string): void => {
+      try {
+        audit.finish(auditId, result, reason);
+      } catch (error) {
+        request.log.error({ err: error }, 'could not finish the audit entry');
+      }
+    };
+
+    const point = registry.get(id);
+    if (point === undefined || !canSeePoint(user, point)) {
+      settle('rejected', 'unknown-point');
+      return reply.code(404).send({ error: 'unknown point' });
+    }
+    if (!canWritePoint(user, point)) {
+      settle('rejected', 'forbidden');
+      return reply
+        .code(403)
+        .send({ error: 'you are not allowed to write to this point', reason: 'forbidden' });
+    }
+
+    let result;
+    try {
+      result = await writes.write(id, value);
+    } catch (error) {
+      settle('failed', 'internal-error');
+      throw error;
+    }
+    if (result.ok) {
+      settle('ok');
+      return { ok: true };
+    }
+    settle(DEVICE_FAILURES.has(result.reason) ? 'failed' : 'rejected', result.reason);
+    return reply
+      .code(WRITE_STATUS[result.reason])
+      .send({ error: result.message, reason: result.reason });
+  });
+
+  app.get('/api/audit', (request, reply) => {
+    if (request.user?.isAdmin !== true) return reply.code(403).send({ error: 'forbidden' });
+    const query = auditQuery.safeParse(request.query);
+    if (!query.success) return reply.code(400).send({ error: 'invalid parameters' });
+    return {
+      entries: audit.list({
+        limit: query.data.limit,
+        beforeId: query.data.before,
+        pointId: query.data.pointId,
+      }),
+    };
   });
 
   io.use((socket, next) => {

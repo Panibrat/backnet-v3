@@ -35,4 +35,23 @@ export const migrations: readonly string[] = [
      expires_at INTEGER NOT NULL
    );
    CREATE INDEX sessions_user_id ON sessions (user_id);`,
+
+  // 3: audit log of write attempts. Values are JSON. There is deliberately no foreign
+  // key to users: the log must survive a deleted user, so the name is stored too.
+  // result: 'pending' (attempt started, outcome unknown), 'ok', 'rejected' (refused by
+  // a policy or validation rule), 'failed' (allowed but the device/driver failed).
+  `CREATE TABLE audit_log (
+     id        INTEGER PRIMARY KEY,
+     ts        INTEGER NOT NULL,
+     user_id   INTEGER,
+     username  TEXT NOT NULL,
+     point_id  TEXT NOT NULL,
+     old_value TEXT,
+     new_value TEXT NOT NULL,
+     result    TEXT NOT NULL CHECK (result IN ('pending', 'ok', 'rejected', 'failed')),
+     reason    TEXT,
+     source    TEXT NOT NULL,
+     ip        TEXT
+   );
+   CREATE INDEX audit_log_point_id ON audit_log (point_id, id);`,
 ];
