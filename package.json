@@ -18,7 +18,8 @@
     "prepare": "husky",
     "dev": "pnpm --filter @backnet/server dev",
     "dev:demo": "pnpm --filter @backnet/server dev:demo",
-    "user": "pnpm --filter @backnet/server user"
+    "user": "pnpm --filter @backnet/server user",
+    "dev:web": "pnpm --filter @backnet/web dev"
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs,json,md,yml,yaml}": "prettier --write",
@@ -29,6 +30,8 @@
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
