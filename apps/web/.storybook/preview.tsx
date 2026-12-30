@@ -1,21 +1,15 @@
 import CssBaseline from '@mui/material/CssBaseline';
-import { ThemeProvider, useColorScheme } from '@mui/material/styles';
+import { ThemeProvider } from '@mui/material/styles';
 import type { Preview } from '@storybook/react-vite';
-import { useEffect } from 'react';
 import { MemoryRouter } from 'react-router';
 import '../src/i18n';
 import { theme } from '../src/theme';
 
 type Mode = 'light' | 'dark';
 
-/** Applies the toolbar choice to the MUI colour scheme. */
-function ModeSync({ mode }: { mode: Mode }) {
-  const { setMode } = useColorScheme();
-  useEffect(() => {
-    setMode(mode);
-  }, [mode, setMode]);
-  return null;
-}
+/** A story can set `parameters.route` to start on a given address. */
+const routeOf = (parameters: Record<string, unknown>): string =>
+  typeof parameters['route'] === 'string' ? parameters['route'] : '/';
 
 const preview: Preview = {
   globalTypes: {
@@ -47,11 +41,11 @@ const preview: Preview = {
   decorators: [
     (Story, context) => {
       const mode: Mode = context.globals['mode'] === 'dark' ? 'dark' : 'light';
+      // The scheme is fixed per mode (no setMode, no localStorage), so nothing can fight the toolbar.
       return (
-        <ThemeProvider theme={theme} defaultMode={mode}>
-          <ModeSync mode={mode} />
+        <ThemeProvider key={mode} theme={theme} defaultMode={mode} storageManager={null}>
           <CssBaseline />
-          <MemoryRouter>
+          <MemoryRouter initialEntries={[routeOf(context.parameters)]}>
             <Story />
           </MemoryRouter>
         </ThemeProvider>

@@ -15,6 +15,7 @@ export function App() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<AppShell />}>
         <Route index element={<PointsPage />} />
+        <Route path="groups/:groupId" element={<PointsPage />} />
         <Route
           path="points/:id/history"
           element={

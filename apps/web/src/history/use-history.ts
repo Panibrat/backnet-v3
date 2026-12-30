@@ -14,7 +14,3 @@ export function useHistory(pointId: string, range: RangeId) {
     refetchInterval: REFRESH_MS,
   });
 }
-
-export function usePointList() {
-  return useQuery({ queryKey: ['points'], queryFn: () => api.points() });
-}

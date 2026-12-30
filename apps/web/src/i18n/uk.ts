@@ -9,7 +9,12 @@ export const uk = {
     throttled: 'Забагато спроб. Спробуйте через {{seconds}} с',
     network: "Не вдалося зв'язатися з сервером",
   },
-  nav: { logout: 'Вийти' },
+  nav: {
+    logout: 'Вийти',
+    menu: 'Меню',
+    sections: 'Розділи',
+    allPoints: 'Усі точки',
+  },
   connection: {
     online: 'Наживо',
     connecting: 'Підключення…',
@@ -21,6 +26,7 @@ export const uk = {
     retry: 'Спробувати ще раз',
     empty: 'Немає доступних точок. Зверніться до адміністратора, щоб отримати доступ.',
     otherGroup: 'Інше',
+    groupNotFound: 'Такого розділу немає або у вас немає до нього доступу',
     noValue: '—',
   },
   groups: {
