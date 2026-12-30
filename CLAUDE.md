@@ -32,6 +32,7 @@
 ## Команди
 
 - `pnpm dev:web`: веб-інтерфейс на http://localhost:5173 (проксує `/api` і сокет на сервер; запускати разом із `pnpm dev:demo`). Опис: `docs/WEB.md`.
+- `pnpm storybook`: каталог компонентів на http://localhost:6006. Нові веб-компоненти презентаційні (props, без сховища/fetch) і йдуть із `*.stories.tsx`. Опис: `docs/WEB.md`.
 - `pnpm dev:demo`: запустити сервер із прикладом конфігу й симулятором (http://127.0.0.1:3000/health). `pnpm dev`: з реальним `config/`.
 - Запис в обладнання дозволений лише при `READ_ONLY=false` (за замовчуванням сервер стартує в режимі «лише перегляд»); кожна спроба йде в журнал аудиту (`/api/audit`).
 - `pnpm user add <ім'я> --admin --write`: створити користувача (пароль вводиться прихованим вводом). `pnpm user list|set|set-password|revoke`. Для демо: `DATA_DIR=../../data-demo pnpm user ...`.
