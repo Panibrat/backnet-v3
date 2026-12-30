@@ -2,9 +2,9 @@
 .env
 .env.*
 !.env.example
-config/
-data/
-backups/
+/config/
+/data/
+/backups/
 *.db
 *.db-journal
 *.db-wal
