@@ -1,0 +1,147 @@
+# Example energy meter on a serial line behind a device server (e.g. Moxa NPort), with fictional data.
+# Real configuration lives in config/ (ignored by git).
+#
+# `rtu-over-tcp` is NOT Modbus TCP: a serial-to-Ethernet converter passes raw RTU frames
+# (with CRC) through a TCP socket. Use `tcp` only for devices or gateways that speak Modbus TCP.
+#
+# Addresses are the numbers sent on the wire (0-based). Vendor manuals usually list registers
+# 1-based, so subtract 1 from the manual's number.
+id: meter
+name: Energy meter
+protocol: modbus
+connection:
+  host: 127.0.0.1 # use your converter's address, e.g. 192.0.2.10
+  port: 1502
+  unitId: 2
+  transport: rtu-over-tcp
+  timeoutMs: 3000
+polling:
+  intervalSec: 5
+points:
+  - id: energy-total
+    name: Energy, total
+    kind: sensor
+    unit: kWh
+    precision: 3
+    group: energy
+    trend: { enabled: true, intervalSec: 300, retentionDays: 3650 }
+    source: { type: holding, address: 3203, dataType: int64, scale: 0.001 }
+
+  - id: energy-day
+    name: Energy, day tariff
+    kind: sensor
+    unit: kWh
+    precision: 3
+    group: energy
+    trend: { enabled: true, intervalSec: 300, retentionDays: 3650 }
+    source: { type: holding, address: 4195, dataType: int64, scale: 0.001 }
+
+  - id: energy-night
+    name: Energy, night tariff
+    kind: sensor
+    unit: kWh
+    precision: 3
+    group: energy
+    trend: { enabled: true, intervalSec: 300, retentionDays: 3650 }
+    source: { type: holding, address: 4199, dataType: int64, scale: 0.001 }
+
+  - id: power-total
+    name: Active power, total
+    kind: sensor
+    unit: kW
+    precision: 2
+    deadband: 0.01
+    group: energy
+    trend: { enabled: true, intervalSec: 60, retentionDays: 30 }
+    source: { type: holding, address: 3059, dataType: float32 }
+
+  - id: power-l1
+    name: Active power, phase 1
+    kind: sensor
+    unit: kW
+    precision: 2
+    deadband: 0.01
+    group: energy
+    source: { type: holding, address: 3053, dataType: float32 }
+
+  - id: power-l2
+    name: Active power, phase 2
+    kind: sensor
+    unit: kW
+    precision: 2
+    deadband: 0.01
+    group: energy
+    source: { type: holding, address: 3055, dataType: float32 }
+
+  - id: power-l3
+    name: Active power, phase 3
+    kind: sensor
+    unit: kW
+    precision: 2
+    deadband: 0.01
+    group: energy
+    source: { type: holding, address: 3057, dataType: float32 }
+
+  - id: current-l1
+    name: Current, phase 1
+    kind: sensor
+    unit: A
+    precision: 2
+    deadband: 0.05
+    group: energy
+    source: { type: holding, address: 2999, dataType: float32 }
+
+  - id: current-l2
+    name: Current, phase 2
+    kind: sensor
+    unit: A
+    precision: 2
+    deadband: 0.05
+    group: energy
+    source: { type: holding, address: 3001, dataType: float32 }
+
+  - id: current-l3
+    name: Current, phase 3
+    kind: sensor
+    unit: A
+    precision: 2
+    deadband: 0.05
+    group: energy
+    source: { type: holding, address: 3003, dataType: float32 }
+
+  - id: voltage-l1
+    name: Voltage, phase 1
+    kind: sensor
+    unit: V
+    precision: 1
+    deadband: 0.5
+    group: energy
+    trend: { enabled: true, intervalSec: 60, retentionDays: 30 }
+    source: { type: holding, address: 3027, dataType: float32 }
+
+  - id: voltage-l2
+    name: Voltage, phase 2
+    kind: sensor
+    unit: V
+    precision: 1
+    deadband: 0.5
+    group: energy
+    source: { type: holding, address: 3029, dataType: float32 }
+
+  - id: voltage-l3
+    name: Voltage, phase 3
+    kind: sensor
+    unit: V
+    precision: 1
+    deadband: 0.5
+    group: energy
+    source: { type: holding, address: 3031, dataType: float32 }
+
+  - id: frequency
+    name: Frequency
+    kind: sensor
+    unit: Hz
+    precision: 2
+    deadband: 0.02
+    group: energy
+    source: { type: holding, address: 3109, dataType: float32 }

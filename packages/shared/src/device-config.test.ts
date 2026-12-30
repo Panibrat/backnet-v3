@@ -38,6 +38,48 @@ describe('deviceConfig', () => {
     }
   });
 
+  describe('modbus transport and 64-bit values', () => {
+    const modbus = (connection: object, dataType = 'uint16') => ({
+      id: 'meter',
+      name: 'Meter',
+      protocol: 'modbus',
+      connection: { host: 'example.local', ...connection },
+      points: [
+        {
+          id: 'energy',
+          name: 'Energy',
+          kind: 'sensor',
+          source: { address: 3203, type: 'holding', dataType },
+        },
+      ],
+    });
+
+    it('defaults to Modbus TCP with a 3 s timeout and no register gaps', () => {
+      const parsed = deviceConfig.parse(modbus({}));
+      if (parsed.protocol !== 'modbus') throw new Error('expected modbus');
+      expect(parsed.connection).toMatchObject({
+        transport: 'tcp',
+        timeoutMs: 3000,
+        maxGapRegisters: 0,
+      });
+    });
+
+    it('accepts RTU over TCP and 64-bit integers', () => {
+      const parsed = deviceConfig.parse(modbus({ transport: 'rtu-over-tcp' }, 'int64'));
+      if (parsed.protocol !== 'modbus') throw new Error('expected modbus');
+      expect(parsed.connection.transport).toBe('rtu-over-tcp');
+      expect(parsed.points[0]?.source.dataType).toBe('int64');
+    });
+
+    it.each([
+      ['an unknown transport', { transport: 'serial' }],
+      ['a timeout that is too short', { timeoutMs: 10 }],
+      ['a gap that is too large', { maxGapRegisters: 500 }],
+    ])('rejects %s', (_name, connection) => {
+      expect(deviceConfig.safeParse(modbus(connection)).success).toBe(false);
+    });
+  });
+
   it('rejects a writable number point without min and max', () => {
     const result = deviceConfig.safeParse(
       virtual([

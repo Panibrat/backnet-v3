@@ -70,7 +70,7 @@ export async function startServer(env: Env, logger: FastifyBaseLogger): Promise<
   });
   writer.start(bus);
 
-  const { drivers, skipped } = createDrivers(loaded.devices, { registry });
+  const { drivers, skipped } = createDrivers(loaded.devices, { registry, logger });
   for (const device of skipped) {
     logger.warn(device, 'no driver for this protocol yet, device skipped');
   }

@@ -8,7 +8,9 @@
     "dev:demo": "CONFIG_DIR=../../config.example DATA_DIR=../../data-demo tsx watch src/main.ts",
     "start": "CONFIG_DIR=${CONFIG_DIR:-../../config} DATA_DIR=${DATA_DIR:-../../data} tsx src/main.ts",
     "user": "CONFIG_DIR=${CONFIG_DIR:-../../config} DATA_DIR=${DATA_DIR:-../../data} tsx src/cli/users-main.ts",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "dev:meter-demo": "CONFIG_DIR=../../config.example-meter DATA_DIR=../../data-demo tsx watch src/main.ts",
+    "sim:meter": "tsx src/dev/run-meter-simulator.ts"
   },
   "dependencies": {
     "@backnet/shared": "workspace:*",

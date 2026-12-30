@@ -45,8 +45,8 @@ describe('example configuration end to end', () => {
         {
           id: 'meter',
           name: 'Meter',
-          protocol: 'modbus',
-          connection: { host: 'example.local', port: 502, unitId: 1 },
+          protocol: 'bacnet',
+          connection: { host: 'example.local', port: 47808 },
           polling: { intervalSec: 10, fastIntervalSec: 2 },
           points: [],
         },
@@ -54,6 +54,6 @@ describe('example configuration end to end', () => {
       { registry },
     );
     expect(drivers).toEqual([]);
-    expect(skipped).toEqual([{ deviceId: 'meter', protocol: 'modbus' }]);
+    expect(skipped).toEqual([{ deviceId: 'meter', protocol: 'bacnet' }]);
   });
 });

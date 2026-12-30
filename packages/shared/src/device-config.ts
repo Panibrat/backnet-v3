@@ -87,7 +87,9 @@ export const bacnetSource = z.object({
 export const modbusSource = z.object({
   address: z.number().int().nonnegative(),
   type: z.enum(['holding', 'input', 'coil', 'discrete']),
-  dataType: z.enum(['uint16', 'int16', 'uint32', 'int32', 'float32']).default('uint16'),
+  dataType: z
+    .enum(['uint16', 'int16', 'uint32', 'int32', 'uint64', 'int64', 'float32'])
+    .default('uint16'),
   wordOrder: z.enum(['big', 'little']).default('big'),
   scale: z.number().default(1),
   offset: z.number().default(0),
@@ -128,6 +130,14 @@ export const modbusDevice = z
       host: z.string().min(1),
       port: port(502),
       unitId: z.number().int().min(0).max(255).default(1),
+      /**
+       * `tcp`: Modbus TCP. `rtu-over-tcp`: raw RTU frames with CRC over a TCP socket, which is what a
+       * serial device server (e.g. Moxa NPort) speaks; it is not Modbus TCP.
+       */
+      transport: z.enum(['tcp', 'rtu-over-tcp']).default('tcp'),
+      timeoutMs: z.number().int().min(100).max(60_000).default(3000),
+      /** Registers that may be read needlessly to merge neighbouring points into one request. */
+      maxGapRegisters: z.number().int().min(0).max(50).default(0),
     }),
     polling,
     points: z.array(makePoint(modbusSource)).min(1),
