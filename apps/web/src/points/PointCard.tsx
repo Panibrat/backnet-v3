@@ -1,4 +1,5 @@
 import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Chip from '@mui/material/Chip';
@@ -7,6 +8,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link as RouterLink } from 'react-router';
 import { api, ApiError } from '../api/client';
 import { useAuth } from '../auth/auth-context';
 import { usePoint } from '../store/points-store';
@@ -79,6 +81,18 @@ export const PointCard = memo(function PointCard({ pointId }: { pointId: string 
             {formatUnit(point)}
           </Typography>
         </Typography>
+
+        {point.trended ? (
+          <Button
+            component={RouterLink}
+            to={`/points/${encodeURIComponent(point.id)}/history`}
+            size="small"
+            sx={{ mt: 1, ml: -1 }}
+            aria-label={`${t('history.open')}: ${point.name}`}
+          >
+            {t('history.open')}
+          </Button>
+        ) : null}
 
         {canWrite ? <WriteControl point={point} busy={busy} onWrite={write} /> : null}
       </CardContent>

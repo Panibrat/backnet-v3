@@ -1,8 +1,10 @@
 import {
   apiError,
+  historyResponse,
   okResponse,
   pointListResponse,
   sessionResponse,
+  type HistoryResponse,
   type PointDto,
   type PublicUser,
 } from '@backnet/shared';
@@ -56,6 +58,13 @@ export const api = {
   },
   points(): Promise<PointDto[]> {
     return request('/api/points', pointListResponse);
+  },
+  history(pointId: string, from: number, to: number): Promise<HistoryResponse> {
+    const query = new URLSearchParams({ from: String(from), to: String(to) });
+    return request(
+      `/api/points/${encodeURIComponent(pointId)}/history?${query.toString()}`,
+      historyResponse,
+    );
   },
   async write(pointId: string, value: number | boolean | string): Promise<void> {
     await request(`/api/points/${encodeURIComponent(pointId)}/write`, okResponse, post({ value }));
