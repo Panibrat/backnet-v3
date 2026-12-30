@@ -2,7 +2,7 @@
 
 Home building automation dashboard and gateway: BACnet and Modbus devices on one side, a web UI and Home Assistant (MQTT) on the other. A ground-up rewrite of a long-running home project.
 
-**Status:** early development, nothing runnable yet.
+**Status:** early development. A demo runs on a device simulator (server, users and permissions, write API with audit log, web UI with live points). Modbus and BACnet drivers are not implemented yet.
 
 ## Goals
 
@@ -16,9 +16,9 @@ Home building automation dashboard and gateway: BACnet and Modbus devices on one
 
 See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) (in Ukrainian): running the demo, creating the first user (`pnpm user add <name> --admin --write`) and logging in.
 
-Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Web app: [docs/WEB.md](docs/WEB.md).
 
-## Repository layout (planned)
+## Repository layout
 
 ```
 apps/server     Node.js + TypeScript backend
