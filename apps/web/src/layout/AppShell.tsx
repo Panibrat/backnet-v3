@@ -1,54 +1,72 @@
-import AppBar from '@mui/material/AppBar';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
-import Container from '@mui/material/Container';
-import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
+import CircularProgress from '@mui/material/CircularProgress';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet } from 'react-router';
 import { useAuth } from '../auth/auth-context';
+import { groupPath } from '../points/group-path';
+import { useLivePoints } from '../points/use-live-points';
 import { usePointsStore } from '../store/points-store';
+import { ShellLayout, type NavItem } from './ShellLayout';
 
-const CONNECTION_COLOR = { online: 'success', connecting: 'warning', offline: 'error' } as const;
-
-export function AppShell() {
+function SignedInShell() {
   const { t } = useTranslation();
-  const { status, user, logout } = useAuth();
+  const { user, logout } = useAuth();
+  const { load, retry } = useLivePoints();
   const connection = usePointsStore((state) => state.connection);
+  const groups = usePointsStore((state) => state.groups);
 
-  if (status === 'loading') return null;
-  if (status === 'anonymous') return <Navigate to="/login" replace />;
+  const items = useMemo<NavItem[]>(
+    () => [
+      { id: 'all', label: t('nav.allPoints'), to: '/' },
+      ...groups.map((group) => ({
+        id: group.id ?? 'other',
+        label:
+          group.id === undefined
+            ? t('points.otherGroup')
+            : t(`groups.${group.id}`, { defaultValue: group.id }),
+        to: groupPath(group.id),
+      })),
+    ],
+    [groups, t],
+  );
 
   return (
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default' }}>
-      <AppBar position="sticky" color="default" elevation={1}>
-        <Toolbar sx={{ gap: 2 }}>
-          <Typography variant="h6" component="span" sx={{ flexGrow: 1 }}>
-            {t('appName')}
-          </Typography>
-          <Chip
-            size="small"
-            color={CONNECTION_COLOR[connection]}
-            variant="outlined"
-            label={t(`connection.${connection}`)}
-          />
-          <Typography sx={{ display: { xs: 'none', sm: 'block' } }} color="text.secondary">
-            {user?.username}
-          </Typography>
-          <Button
-            color="inherit"
-            onClick={() => {
-              void logout();
-            }}
-          >
-            {t('nav.logout')}
-          </Button>
-        </Toolbar>
-      </AppBar>
-      <Container maxWidth="xl" component="main" sx={{ py: 3 }}>
+    <ShellLayout
+      items={items}
+      connection={connection}
+      username={user?.username}
+      onLogout={() => {
+        void logout();
+      }}
+    >
+      {load === 'loading' ? (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
+          <CircularProgress aria-label={t('points.loading')} />
+        </Box>
+      ) : load === 'error' ? (
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={retry}>
+              {t('points.retry')}
+            </Button>
+          }
+        >
+          {t('points.loadFailed')}
+        </Alert>
+      ) : (
         <Outlet />
-      </Container>
-    </Box>
+      )}
+    </ShellLayout>
   );
+}
+
+export function AppShell() {
+  const { status } = useAuth();
+  if (status === 'loading') return null;
+  if (status === 'anonymous') return <Navigate to="/login" replace />;
+  return <SignedInShell />;
 }

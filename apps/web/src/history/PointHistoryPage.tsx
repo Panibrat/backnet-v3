@@ -15,7 +15,8 @@ import { useAuth } from '../auth/auth-context';
 import { summarize } from './chart-data';
 import { PointChart } from './PointChart';
 import { DEFAULT_RANGE, RANGES, type RangeId } from './ranges';
-import { useHistory, usePointList } from './use-history';
+import { usePoint } from '../store/points-store';
+import { useHistory } from './use-history';
 
 function SummaryLine({
   point,
@@ -107,16 +108,8 @@ function HistoryBody({ point }: { point: PointDto }) {
 
 export function PointHistoryPage() {
   const { t } = useTranslation();
-  const { sessionExpired } = useAuth();
   const { id = '' } = useParams();
-  const points = usePointList();
-
-  const error = points.error;
-  useEffect(() => {
-    if (error instanceof ApiError && error.status === 401) sessionExpired();
-  }, [error, sessionExpired]);
-
-  const point = points.data?.find((item) => item.id === id);
+  const point = usePoint(id);
 
   return (
     <Stack spacing={2}>
@@ -125,13 +118,7 @@ export function PointHistoryPage() {
           {t('history.back')}
         </Button>
       </Box>
-      {points.isPending ? (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress aria-label={t('points.loading')} />
-        </Box>
-      ) : points.isError ? (
-        <Alert severity="error">{t('points.loadFailed')}</Alert>
-      ) : point === undefined ? (
+      {point === undefined ? (
         <Alert severity="warning">{t('history.notFound')}</Alert>
       ) : (
         <>

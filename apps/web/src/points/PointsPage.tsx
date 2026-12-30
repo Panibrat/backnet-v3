@@ -1,90 +1,25 @@
+import type { PointGroup } from '../store/points-store';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
-import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { api, ApiError } from '../api/client';
-import { useAuth } from '../auth/auth-context';
-import { startRealtime } from '../realtime/socket';
+import { useParams } from 'react-router';
 import { usePointsStore } from '../store/points-store';
+import { UNGROUPED } from './group-path';
 import { PointCard } from './PointCard';
 
-type LoadState = 'loading' | 'ready' | 'error';
+const matches = (group: PointGroup, segment: string): boolean =>
+  (group.id ?? UNGROUPED) === segment;
 
+/** All point groups, or the single group named by the `/groups/:groupId` route. */
 export function PointsPage() {
   const { t } = useTranslation();
-  const { sessionExpired } = useAuth();
-  const groups = usePointsStore((state) => state.groups);
-  const [load, setLoad] = useState<LoadState>('loading');
-  const [attempt, setAttempt] = useState(0);
+  const { groupId } = useParams();
+  const allGroups = usePointsStore((state) => state.groups);
+  const groups = groupId === undefined ? allGroups : allGroups.filter((g) => matches(g, groupId));
 
-  const retry = useCallback(() => {
-    setLoad('loading');
-    setAttempt((value) => value + 1);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    let stopRealtime: (() => void) | undefined;
-    const store = usePointsStore.getState();
-
-    api.points().then(
-      (points) => {
-        if (cancelled) return;
-        store.setPoints(points);
-        setLoad('ready');
-        // The live connection starts only after the list is loaded, so the first
-        // snapshot always finds the points it refers to.
-        stopRealtime = startRealtime({
-          onValues: (values) => {
-            usePointsStore.getState().applyValues(values);
-          },
-          onConnection: (state) => {
-            usePointsStore.getState().setConnection(state);
-          },
-          onUnauthorized: sessionExpired,
-        });
-      },
-      (error: unknown) => {
-        if (cancelled) return;
-        if (error instanceof ApiError && error.status === 401) sessionExpired();
-        else setLoad('error');
-      },
-    );
-
-    return () => {
-      cancelled = true;
-      stopRealtime?.();
-      usePointsStore.getState().reset();
-    };
-  }, [attempt, sessionExpired]);
-
-  if (load === 'loading') {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-        <CircularProgress aria-label={t('points.loading')} />
-      </Box>
-    );
-  }
-
-  if (load === 'error') {
-    return (
-      <Alert
-        severity="error"
-        action={
-          <Button color="inherit" size="small" onClick={retry}>
-            {t('points.retry')}
-          </Button>
-        }
-      >
-        {t('points.loadFailed')}
-      </Alert>
-    );
-  }
-
-  if (groups.length === 0) return <Alert severity="info">{t('points.empty')}</Alert>;
+  if (allGroups.length === 0) return <Alert severity="info">{t('points.empty')}</Alert>;
+  if (groups.length === 0) return <Alert severity="warning">{t('points.groupNotFound')}</Alert>;
 
   return (
     <Box sx={{ display: 'grid', gap: 4 }}>
